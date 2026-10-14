@@ -1,8 +1,9 @@
-#include "kernel/heap.h"
-#include "lib/string.h"
-#include "kernel/bootinfo.h"
-#include "lib/bitmap.h"
-#include "kernel/paging.h"
+#include <kernel/heap.h>
+#include <lib/string.h>
+#include <kernel/bootinfo.h>
+#include <lib/bitmap.h>
+#include <kernel/paging.h>
+#include <stdint.h>
 
 
 
@@ -30,7 +31,6 @@ uintptr_t ppalloc(uint64_t pages) {
     uint64_t pagenum = bmp_alloc(heap_start, pages, heap_size);
     if (pagenum == 0) return 0;
     mark_used(pagenum, pages);
-    
     return pagenum;
 }
 tuple we_ppalloc(uint64_t pages) {
@@ -55,8 +55,8 @@ void init_heap(struct smap* smaps, int total_smaps) {
     mark_used(0,0x100);
     mark_used(0x100,kernel_sizepg+heap_sizepg);
 }
-/*
-void *malloc(size_t bytes, uint16_t tflags, uint16_t dflags) {
+
+void *malloc(size_t bytes, uint64_t tflags, uint64_t dflags) {
     uint64_t total_pages = (bytes+sizeof(struct malloc_header)+4095) >> 12;
     tuple prog = palloc_virt_and_phys(total_pages, tflags, dflags);
     uint8_t* ptr = (uint8_t*)prog.a;
@@ -69,7 +69,7 @@ void *malloc(size_t bytes, uint16_t tflags, uint16_t dflags) {
     return (void*)ptr;
 }
 
-void *amalloc(size_t bytes, uint16_t tflags, uint16_t dflags) {
+void *amalloc(size_t bytes, uint64_t tflags, uint64_t dflags) {
     tuple prog = palloc_virt_and_phys((bytes+8191) >> 12, tflags, dflags);
     uint8_t* ptr = (void*)prog.a;
     ptr += 4096-sizeof(struct malloc_header);
@@ -82,7 +82,7 @@ void *amalloc(size_t bytes, uint16_t tflags, uint16_t dflags) {
     return (void*)ptr;
 }
 
-void *lmalloc(size_t bytes, uint16_t tflags, uint16_t dflags) {
+void *lmalloc(size_t bytes, uint64_t tflags, uint64_t dflags) {
     uint64_t total_pages = (bytes+sizeof(struct malloc_header)+4095) >> 12;
     tuple prog = lpalloc_virt_and_phys(total_pages, tflags, dflags);
     uint8_t* ptr = (uint8_t*)prog.a;
@@ -95,7 +95,7 @@ void *lmalloc(size_t bytes, uint16_t tflags, uint16_t dflags) {
     return (void*)ptr;
 }
 
-void *lamalloc(size_t bytes, uint16_t tflags, uint16_t dflags) {
+void *lamalloc(size_t bytes, uint64_t tflags, uint64_t dflags) {
     tuple prog = lpalloc_virt_and_phys((bytes+8191) >> 12, tflags, dflags);
     uint8_t* ptr = (void*)prog.a;
     ptr += 4096-sizeof(struct malloc_header);
@@ -111,7 +111,21 @@ void free(void* ptr) {
     uint8_t* cptr = ptr;
     uint64_t pgnum = (uint64_t)cptr >> 12;
     struct malloc_header* header = (struct malloc_header*)(cptr-sizeof(struct malloc_header));
+    uintptr_t totalpages = header->total_pages;
     memset(header, 0, header->total_bytes);
-    unmap_page((void*)0xD0000000, pgnum, header->total_pages);
+    mark_free(pgnum, totalpages);
+    unmap_page(get_cr3_usableaddr(), pgnum, totalpages);
 }
-*/
+void *kmalloc(size_t bytes) {
+    return malloc(bytes, page_present | page_writable, page_present | page_writable);
+}
+void *kamalloc(size_t bytes) {
+    return amalloc(bytes, page_present | page_writable, page_present | page_writable);
+}
+
+void *klmalloc(size_t bytes) {
+    return lmalloc(bytes, page_present | page_writable, page_present | page_writable);
+}
+void *klamalloc(size_t bytes) {
+    return lamalloc(bytes, page_present | page_writable, page_present | page_writable);
+}

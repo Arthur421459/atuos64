@@ -1,5 +1,5 @@
-#include "kernel/gdt.h"
-#include "lib/string.h"
+#include <kernel/gdt.h>
+#include <lib/string.h>
 extern uintptr_t stack_top;
 struct gdt_entry gdt[8] __attribute__((aligned(16)));
 struct gdt_ptr gp __attribute__((aligned(16)));

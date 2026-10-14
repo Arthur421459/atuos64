@@ -6,7 +6,7 @@ void *malloc(size_t bytes) {
     return pointer;
 }
 void print_wpos(const char* str, int pos) {
-    atuos_syscall(1, pos, 0, 0, (void*)str, 0);
+    //atuos_syscall(1, pos, 0, 0, (void*)str, 0);
 }
 void free(void* ptr) {
     asm volatile ("int $0xA7" :: "D"(ptr), "a"(5));

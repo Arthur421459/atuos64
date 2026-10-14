@@ -30,23 +30,23 @@
 extern uintptr_t page_directory[1024];
 extern uint64_t directmap[131072];
 
-struct malloc_header {
-  uint64_t total_pages;
-  uint64_t total_bytes;
-  uint64_t phys_page;
-  uint64_t virt_page;
-} __attribute__((packed));
-
 #define physvirtdiff (0xFFFFFFFF80000000ULL - 0x200000ULL)
 #define kerneldirectdiff (physvirtdiff - 0xFFFF800000000000ULL)
-#define pgmask 0xfffff000
+
+#define pgmask 0x000FFFFFFFFFF000
+#define pgmask1 0xFFFFFFFFFFFFF000
 #define directmap_start 0xFFFF800000000000
 void *phys_to_virt(void* addr);
 
 uintptr_t get_pag();
 
-void map_page(uint64_t* pdaddr, uint64_t physpage, uint64_t virtpage, uint64_t pages, uint64_t tflags, uint64_t dflags);
-void unmap_page(uint64_t* pdaddr, uint64_t first, uint64_t pages);
+void map_page(uint64_t* pml4addr, uint64_t physpage, uint64_t virtpage, uint64_t pages, uint64_t tflags, uint64_t dflags);
+void map_1page(uint64_t* pml4addr, uint64_t physpage, uint64_t virtpage, uint64_t tflags, uint64_t dflags);
+
+void unmap_page(uint64_t* pml4addr, uint64_t first, uint64_t pages);
+void unmap_1page(uint64_t* pml4addr, uint64_t page);
+
+void* get_cr3_usableaddr();
 
 uintptr_t vpalloc(uint64_t pages);
 tuple palloc_virt_and_phys(uintptr_t pages, uint64_t tflags, uint64_t dflags);
@@ -56,7 +56,7 @@ tuple lpalloc_virt_and_phys(uintptr_t pages, uint64_t tflags, uint64_t dflags);
 void *lpalloc(uintptr_t pages, uint64_t tflags, uint64_t dflags);
 
 static inline void invlpg(void *addr) {
-    asm volatile("invlpg (%0)" : : "r" (addr) : "memory");
+    asm volatile("invlpg (%0)" :: "r" (addr) : "memory");
 }
 static inline void invlpgs(void *start_addr, size_t num_pages) {
     char *ptr = (char *)start_addr;
@@ -65,5 +65,4 @@ static inline void invlpgs(void *start_addr, size_t num_pages) {
         ptr += 4096;
     }
 }
-
 #endif

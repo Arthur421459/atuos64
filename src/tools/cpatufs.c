@@ -278,7 +278,11 @@ void create_entry(uint64_t file, uint64_t root, uint8_t* name, uint8_t type, uin
     while (offset < rootdatasize) {
         struct entry* fentry = (struct entry*)(rootdata+offset);
         if (fentry->atr == 0) {
-            if (offset+fentry->entry_size > rootdatasize) {return;}
+            if (offset+fentry->entry_size > rootdatasize) {
+                free(rootdata);
+                free(rootfile);
+                return;
+            }
             if (fentry->entry_size < name_size+8 && fentry->entry_size != 0) {
                 offset += fentry->entry_size;
                 continue;
@@ -292,7 +296,7 @@ void create_entry(uint64_t file, uint64_t root, uint8_t* name, uint8_t type, uin
             fentry->atr = type;
             fentry->file = file;
             memcpy(fentry->name, name, name_size);
-            write_file(rootfile, root, rootdata, finalsize, time);
+            write_file(rootfile, root, rootdata, finalsize+1, time);
             break;
         }
         offset += fentry->entry_size;

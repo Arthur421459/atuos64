@@ -1,9 +1,9 @@
 
-#include "kernel/elf.h"
-#include "lib/tuple.h"
+#include <kernel/elf.h>
+#include <lib/tuple.h>
 #include <stdint.h>
 #include <stdbool.h>
-#include "lib/string.h"
+#include <lib/string.h>
 bool is_elf(uint8_t* buffer) {
     struct elf_header* elfh = (struct elf_header*)buffer;
     if (elfh->magic != 0x7F) {return false;} // check magic code

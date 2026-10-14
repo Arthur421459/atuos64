@@ -1,8 +1,8 @@
-#include "kernel/apic.h"
-#include "kernel/msr.h"
-#include "kernel/cpuid.h"
-#include "kernel/paging.h"
-#include "kernel/io.h"
+#include <kernel/apic.h>
+#include <kernel/msr.h>
+#include <kernel/cpuid.h>
+#include <kernel/paging.h>
+#include <kernel/io.h>
 #include <stdint.h>
 #include <stdbool.h>
 
@@ -37,10 +37,6 @@ void disable_oldpic() {
     // now, use APIC
 }
 
-bool has_apic() {
-    struct cpuid_result a = cpuid(1, 0);
-    return a.edx & CPUID_EDX_APIC;
-}
 void set_apic() {
     if (!has_apic()) return;
     uintptr_t apicbasemsr = rdmsr(IA32_APIC_BASE_MSR) | IA32_APIC_BASE_MSR_ENABLE;

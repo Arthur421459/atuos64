@@ -1,3 +1,5 @@
+#include "kernel/atufs.h"
+#include <kernel/syscall.h>
 #include <kernel/bootinfo.h>
 #include <kernel/heap.h>
 #include <kernel/paging.h>
@@ -36,7 +38,7 @@ extern char bss_start;
 extern char bss_end;
 extern char ldheap_start[];
 
-uint64_t pml4pg[512] __attribute__((aligned(4096)));
+uint64_t pml4kpg[512] __attribute__((aligned(4096)));
 
 uint64_t directpml3pg[1024] __attribute__((aligned(4096)));
 uint64_t directpml2pg[32768] __attribute__((aligned(4096)));
@@ -107,9 +109,9 @@ void hugeinitmap_page(void* addr, uint64_t flags, uintptr_t pages, uintptr_t fir
     }
 }
 void config_paging() {
-    initmap_page(pml4pg+0x1ff, page_present | page_writable | kernel_pagedir,  1, ((uintptr_t)&kpml3pg - physvirtdiff) >> 12);
-    initmap_page(pml4pg+0x100, page_present | page_writable | sysmisc_pagedir, 2, ((uintptr_t)&directpml3pg - physvirtdiff) >> 12);
-    //initmap_page(pml4pg+0x120, page_present | page_writable | sysmisc_pagedir, 1, ((uintptr_t)&heappml3pg - physvirtdiff) >> 12);
+    initmap_page(pml4kpg+0x1ff, page_present | page_writable | kernel_pagedir,  1, ((uintptr_t)&kpml3pg - physvirtdiff) >> 12);
+    initmap_page(pml4kpg+0x100, page_present | page_writable | sysmisc_pagedir, 2, ((uintptr_t)&directpml3pg - physvirtdiff) >> 12);
+    //initmap_page(pml4kpg+0x120, page_present | page_writable | sysmisc_pagedir, 1, ((uintptr_t)&heappml3pg - physvirtdiff) >> 12);
 
     initmap_page(kpml3pg+0x1fe,page_present | page_writable | kernel_pagedir,  2, ((uintptr_t)&kpml2pg - physvirtdiff) >> 12);
     hugeinitmap_page(kpml2pg,  page_present | page_writable | kernel_pagetble | huge_page | global_page, 1024, 0x200, 0x200);
@@ -125,7 +127,7 @@ void config_paging() {
         //hugeinitmap_page(heappml2pg,   page_present | page_writable | sysmisc_pagetble | huge_page | global_page, 512, physheapstart >> 12, 0x200);
     }
     heap_start -= kerneldirectdiff;
-    uint64_t pml4physaddr = (uintptr_t)&pml4pg - physvirtdiff;
+    uint64_t pml4physaddr = (uintptr_t)&pml4kpg - physvirtdiff;
     asm volatile ("mov %0, %%cr3" :: "r"(pml4physaddr) : "cc", "memory");
 }
 void after_longmode(struct boot32_info* bbinfo) {
@@ -151,7 +153,6 @@ void printchar(char c, uint8_t color) {
 }
 void print(const char* str, uint8_t color) {
     while (*str) {
-        
         printchar(*str++, color);
     }
 }
@@ -165,6 +166,7 @@ void after_paging() {
     config_gdt();
     uint8_t* ptr1 = phys_to_virt(binfo.partaddr);
     set_partstart(ptr1);
+    init_atufs();
 
     ptr1 = phys_to_virt(binfo.smaps);
     init_heap((struct smap*)ptr1, binfo.total_smaps);
@@ -172,5 +174,5 @@ void after_paging() {
     init_gs();
     remap_oldpic(0x20, 0x28);
     config_idt();
-    print("Hello in long mode! :D", 0x07);
+    init_syscall();
 }

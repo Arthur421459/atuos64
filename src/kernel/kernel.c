@@ -1,7 +1,15 @@
+#include "kernel/scheduler.h"
+#include <drivers/ata.h>
+#include <kernel/atufs.h>
+#include <kernel/heap.h>
 #include <kernel/idt.h>
 #include <kernel/io.h>
+#include <kernel/scheduler.h>
+#include <stdint.h>
 extern volatile char* tvideo;
 extern uintptr_t stack_top;
+
+extern void print(const char* str, uint8_t color);
 
 void set_cursor_pos(uint16_t pos) {
     outb(0x3d4, 0x0F); // set reg
@@ -33,4 +41,22 @@ void print_wpos(const char* str, int color, int pos) {
 }
 void print_wposxy(const char* str, int color, int x, int y) {
     print_wpos(str, color, (80*y)+x);
+}
+extern void start_program(uintptr_t cr3, uintptr_t rsp, uintptr_t rip) __attribute__((noreturn));
+void kernel_main() {
+    tvideo = (volatile char*)0xFFFF8000000B8000;
+
+    struct file* filebuffer = kmalloc(512);
+    read_sector_part(atufsinfo.file0, (uint16_t*)filebuffer, 1);
+
+    uint8_t* buffer = kmalloc(filebuffer->size);
+    read_filedata(filebuffer, buffer);
+
+    find_file("test", buffer, filebuffer->size, filebuffer);
+    buffer = kmalloc(filebuffer->size);
+
+    read_filedata(filebuffer, buffer);
+    struct load_progresult prog = load_program(buffer);
+    start_program(prog.cr3, prog.rsp, prog.rip);
+    //print("Hello World!", 0x07);
 }

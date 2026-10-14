@@ -1,10 +1,10 @@
 #include <stdint.h>
-#include "kernel/bootinfo.h"
-#include "kernel/io.h"
-#include "drivers/ata.h"
-#include "kernel/atufs.h"
-#include "kernel/elf.h"
-#include "lib/string.h"
+#include <kernel/bootinfo.h>
+#include <kernel/io.h>
+#include <drivers/ata.h>
+#include <kernel/atufs.h>
+#include <kernel/elf.h>
+#include <lib/string.h>
 volatile char* tvideo = (volatile char*) 0xB8000;
 uint8_t* kernel_buffer = (uint8_t*)0x500000;
 
@@ -148,7 +148,7 @@ uintptr_t boot2main() {
     bootinfo->rdsp_table = locate_rdsp();
     if (!kernel_offset) {
         print("kernel.elf not founded!", 0x07);
-        asm volatile ("hlt" :: "S"(kernel_buffer));
+        asm volatile ("hlt" :: "S"(readbuffer1));
     }
     memset((void*)0x500000, 0, 1 << 20);
     return kernel_offset;

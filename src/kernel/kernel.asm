@@ -28,8 +28,43 @@ global irqslavelabel
 global intlabel
 
 global syscallint
+global sys_call
+
+global kmain
+global start_program
 
 extern int_handler
+extern syscall_handler
+extern syscallintc
+
+extern kernel_main
+
+kmain:
+    jmp kernel_main
+    .a:
+        hlt
+        jmp .a
+
+
+start_program:
+    mov cr3, rdi
+
+    mov rax, 0x23 ; ss
+    push rax
+
+    push rsi ; stack
+
+    mov rax, 0x2 ; RFLAGS
+    push rax
+
+    mov rax, 0x1b ; CS
+    push rax
+
+    push rdx ; EIP
+
+    iretq
+
+
 int0:
     push qword 0
     push qword 0
@@ -166,6 +201,8 @@ int_common:
     swapgs
     .b:
 iretq
+
+
 irqmaslabel:
     push rax
     xor rax, rax
@@ -183,3 +220,93 @@ irqslavelabel:
 iretq
 intlabel:
 iretq
+
+syscallint:
+    swapgs
+
+    push rcx
+    push r11
+
+    push rdi
+    push rsi
+    push rdx
+    push r10
+    push r8
+    push r9
+    push rbx
+    push rbp
+    push r12
+    push r13
+    push r14
+    push r15
+
+    mov rcx, r10
+
+    call syscall_handler
+
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbp
+    pop rbx
+    pop r9
+    pop r8
+    pop r10
+    pop rdx
+    pop rsi
+    pop rdi
+
+    pop rcx
+    pop r11
+
+    swapgs
+iretq
+
+sys_call:
+    swapgs
+    mov [gs:16], rsp ; save user stack
+    mov rsp, [gs:24] ; Finally stack! :D
+    
+    push rcx
+    push r11
+
+    push rdi
+    push rsi
+    push rdx
+    push r10
+    push r8
+    push r9
+    push rbx
+    push rbp
+    push r12
+    push r13
+    push r14
+    push r15
+    mov rcx, r10
+
+    push rax
+
+    call syscall_handler
+
+    add rsp, 8
+
+    pop r15
+    pop r14
+    pop r13
+    pop r12
+    pop rbp
+    pop rbx
+    pop r9
+    pop r8
+    pop r10
+    pop rdx
+    pop rsi
+    pop rdi
+
+    pop r11
+    pop rcx
+
+    mov rsp, [gs:16] ; get user stack
+    swapgs
+o64 sysret

@@ -1,0 +1,359 @@
+#include <kernel/paging.h>
+#include <kernel/atufs.h>
+#include <drivers/ata.h>
+#include <lib/string.h>
+#include <kernel/heap.h>
+struct atufs_info atufsinfo;
+uint16_t blockinsec = 1;
+
+void init_atufs() {
+    read_sector_part(0, (uint16_t*)&atufsinfo, 1);
+    blockinsec = atufsinfo.block_size / 512;
+}
+
+uint64_t read_filedata(struct file* file1, uint8_t* buffer) {
+    uint8_t* start_buffer = buffer;
+    if (file1->attributes & 0b10000000) {
+        uint64_t sec_counter = 0;
+        uint64_t fullsec = file1->size >> 9;
+        for (uint64_t i = 0; i < 29; i++) {
+            struct extent e = file1->extents[i];
+            uint64_t totalcsectors = e.manyclusters*blockinsec;
+            if (e.manyclusters < 1) {
+                break;
+            }
+            sec_counter += totalcsectors;
+            if (sec_counter > fullsec) {
+                llread_sector_part(atufsinfo.cluster0+(e.startcluster*blockinsec), (uint16_t*)buffer, fullsec);
+                void *a = kmalloc(512);
+                read_sector_part(atufsinfo.cluster0+(e.startcluster*blockinsec)+fullsec, a, 1);
+                buffer += fullsec * 512;
+                memcpy(buffer, a, file1->size & 511);
+                free(a);
+                break;
+            }
+            llread_sector_part(atufsinfo.cluster0+(e.startcluster*blockinsec), (uint16_t*)buffer, totalcsectors);
+            buffer += totalcsectors * 512;
+        }
+    } else {
+        memcpy(buffer, file1->data, file1->size);
+    }
+    start_buffer[file1->size] = '\0';
+    return file1->size;
+}
+
+uintptr_t find_file(const char* name, uint8_t* buffer, uint64_t buffer_size, struct file* f) {
+    uint64_t offset = 0;
+    while (offset < buffer_size) {
+        struct entry* fentry = (struct entry*)(buffer+offset);
+        if (fentry->entry_size == 0) break;
+        if (cmpstr_limit((char*)fentry->name, name, fentry->namesize)) {
+            read_sector_part(atufsinfo.file0+(fentry->file), (uint16_t*)f, 1);
+            return fentry->file;
+        }
+        offset += fentry->entry_size;
+    };
+    return 0;
+}
+void clear_clusters(uint64_t firstcluster, uint64_t clusteramount) {
+    // status = 0 delete
+    // status = 1 alocate
+    if (clusteramount == 0) {return;}
+    if (atufsinfo.alocated_clusters < clusteramount) {return;}
+    uint8_t* buffer = kmalloc(512);
+    uint64_t currentsector = -1;
+    for (uint64_t i = 0; i < clusteramount;i++) {
+        uint64_t bit    = firstcluster + i;
+        uint32_t local  = bit & 4095;
+        uint64_t sector = bit >> 12;
+
+        uint32_t byte   = local >> 3;
+        uint32_t localb = local & 7;
+        
+        if (sector != currentsector) {
+            if (currentsector != UINT64_MAX) {
+                write_sector_part(atufsinfo.startbmpcluster+currentsector, (uint16_t*)buffer, 1);
+            }
+            read_sector_part(atufsinfo.startbmpcluster+sector, (uint16_t*)buffer, 1);
+            currentsector = sector;
+        }
+        buffer[byte] &= ~(1 << localb);
+    }
+    atufsinfo.alocated_clusters -= clusteramount;
+    write_sector_part(0, (uint16_t*)&atufsinfo, 1);
+    write_sector_part(atufsinfo.startbmpcluster+currentsector, (uint16_t*)buffer, 1);
+    free(buffer);
+}
+struct extent alocate_clusters(uint64_t amount) {
+    uint64_t alocated = 0;
+    struct extent ext = {0};
+    if (amount == 0) {return ext;}
+    uint64_t currentsector = UINT64_MAX;
+    uint8_t* buffer = kmalloc(512);
+    for (uint64_t i = 0; i < atufsinfo.clusters;i++) {
+        if (alocated >= amount) {break;}
+        uint64_t sector = i >> 12;
+        uint32_t local = i & 4095;
+        uint32_t byte = local >> 3;
+        uint32_t localb = local & 7;
+        if (sector != currentsector) {
+            if (currentsector != UINT64_MAX) {
+                write_sector_part(atufsinfo.startbmpcluster+currentsector, (uint16_t*)buffer, 1);
+            }
+            read_sector_part(atufsinfo.startbmpcluster+sector, (uint16_t*)buffer, 1);
+            currentsector = sector;
+        }
+        if (!(buffer[byte] & (1 << localb))) {
+            if (ext.manyclusters == 0) {
+                ext.startcluster = i;
+            }
+            buffer[byte] |= (1 << localb);
+            alocated++;
+            ext.manyclusters++;
+            atufsinfo.alocated_clusters++;
+        } else if (ext.manyclusters == 0) {
+            continue;
+        } else {
+            break;
+        }
+    }
+    write_sector_part(0, (uint16_t*)&atufsinfo, 1);
+    write_sector_part(atufsinfo.startbmpcluster+currentsector, (uint16_t*)buffer, 1);
+    free(buffer);
+    return ext;
+}
+
+void write_file(struct file* f, uint64_t filenum, uint8_t *buffer, uint64_t buffer_size, nixt time) {
+    struct file copy = *f;
+    uint64_t oldfilesize_inby = f->size;
+    if (buffer_size <= 472) {
+        if (copy.attributes & 0x80) {
+            for (int i = 0; i < 29;i++) {
+                struct extent e = copy.extents[i];
+                clear_clusters(e.startcluster, e.manyclusters);
+            }
+        }
+        copy.attributes &= 0x7F;
+        memset(copy.data, 0, 472);
+        memcpy(copy.data, buffer, buffer_size);
+    } else {
+        if (!(copy.attributes & 0x80)) {
+            memset(copy.data, 0, 472);
+        }
+        copy.attributes |= 0x80;
+        uint64_t nfilesize_inclus = (buffer_size+511) >> 9;
+        uint64_t oldfilesize_inclus = (oldfilesize_inby+511) >> 9;
+        if (nfilesize_inclus == oldfilesize_inclus) {
+            for (int i = 0; i < 29; i++) {
+                struct extent e = copy.extents[i];
+                if (!e.manyclusters) break;
+                llwrite_sector_part(atufsinfo.cluster0+e.startcluster, (uint16_t*)buffer, e.manyclusters);
+            }
+        } else {
+            uint64_t clusters_left = nfilesize_inclus;
+            for (int i = 0; i < 29;i++) {
+                struct extent e = copy.extents[i];
+                if (clusters_left == 0) {
+                    if (!(e.manyclusters)) {break;}
+                    clear_clusters(e.startcluster, e.manyclusters);
+                    memset(&copy.extents[i], 0, sizeof(struct extent));
+                    continue;
+                }
+                if (e.manyclusters) {
+                    if (e.manyclusters > clusters_left) {
+                        clear_clusters(e.startcluster+clusters_left, e.manyclusters - clusters_left);
+                        for (int j = i + 1; j < 29; j++) {
+                            clear_clusters(copy.extents[j].startcluster, copy.extents[j].manyclusters);
+                            memset(&copy.extents[j], 0, sizeof(struct extent));
+                        }
+                        copy.extents[i].manyclusters = clusters_left;
+                        llwrite_sector_part(atufsinfo.cluster0+e.startcluster, (uint16_t*)buffer, clusters_left);
+                        break;
+                    } else if (e.manyclusters == clusters_left){
+                        llwrite_sector_part(atufsinfo.cluster0+e.startcluster, (uint16_t*)buffer, clusters_left);
+                        break;
+                    } else {
+                        llwrite_sector_part(atufsinfo.cluster0+e.startcluster, (uint16_t*)buffer, e.manyclusters);
+                        buffer += e.manyclusters*512;
+                        clusters_left -= e.manyclusters;
+                    }
+                } else {
+                    copy.extents[i] = alocate_clusters(clusters_left);
+                    if (copy.extents[i].manyclusters == 0) {return;}
+                    llwrite_sector_part(atufsinfo.cluster0+copy.extents[i].startcluster, (uint16_t*)buffer, copy.extents[i].manyclusters);
+                    buffer += copy.extents[i].manyclusters * 512;
+                    clusters_left -= copy.extents[i].manyclusters;
+                }
+            }
+        }
+    }
+    copy.last_access = time;
+    copy.last_mod = time;
+    copy.size = buffer_size;
+    write_sector_part(atufsinfo.file0+filenum, (uint16_t*)&copy, 1);
+}
+
+void create_entry(uint64_t file, uint64_t root, uint8_t* name, uint8_t type, uint16_t name_size, nixt time) {
+    struct file* rootfile = kmalloc(sizeof(struct file));
+    read_sector_part(atufsinfo.file0+root, (uint16_t*)rootfile, 1);
+    uint64_t rootdatasize = ((rootfile->size+8+name_size+511) >> 9) << 9;
+    uint8_t* rootdata = kmalloc(rootdatasize);
+    memset(rootdata, 0, rootdatasize);
+    uint64_t size = read_filedata(rootfile, rootdata);
+    if (size == 0) {
+        memset(rootdata, 0, 512);
+    }
+    uint64_t finalsize = size;
+    uint64_t offset = 0;
+    while (offset < rootdatasize) {
+        struct entry* fentry = (struct entry*)(rootdata+offset);
+        if (fentry->atr == 0) {
+            if (offset+fentry->entry_size > rootdatasize) {
+                free(rootdata);
+                free(rootfile);
+                return;
+            }
+            if (fentry->entry_size < name_size+8 && fentry->entry_size != 0) {
+                offset += fentry->entry_size;
+                continue;
+            }
+            if (fentry->entry_size == 0) {
+                fentry->entry_size = ((name_size+7) >> 3) << 3;
+                fentry->entry_size += 8;
+                finalsize += fentry->entry_size;
+            }
+            fentry->namesize = name_size;
+            fentry->atr = type;
+            fentry->file = file;
+            memcpy(fentry->name, name, name_size);
+            write_file(rootfile, root, rootdata, finalsize+1, time);
+            break;
+        }
+        offset += fentry->entry_size;
+    }
+    free(rootdata);
+    free(rootfile);
+}
+void delete_entry(uint64_t root, const char* name, uint16_t name_size, nixt time) {
+    struct file* rootfile = kmalloc(sizeof(struct file));
+    read_sector_part(atufsinfo.file0+root, (uint16_t*)rootfile, 1);
+    uint64_t rootdatasize = ((rootfile->size+512)/512)*512;
+    uint8_t* rootdata = kmalloc(rootdatasize);
+    uint64_t size = read_filedata(rootfile, rootdata);
+    uint64_t offset = 0;
+    while (offset < rootdatasize) {
+        struct entry* fentry = (struct entry*)(rootdata+offset);
+        if (cmpstr_limit((char*)fentry->name, name, name_size)) {
+            fentry->atr = 0;
+            memset(fentry->name, 0, fentry->namesize);
+            break;
+        }
+        offset += fentry->entry_size;
+    }
+    write_file(rootfile, root, rootdata, size, time);
+    free(rootdata);
+    free(rootfile);
+}
+void rename_entry(uint64_t root, const char* oldname, const char* newname, uint16_t newnamesize, nixt time) {
+    struct file* rootfile = kmalloc(sizeof(struct file));
+    read_sector_part(atufsinfo.file0+root, (uint16_t*)rootfile, 1);
+    uint64_t rootdatasize = ((rootfile->size+512)/512)*512;
+    uint8_t* rootdata = kmalloc(rootdatasize);
+    memset(rootdata, 0, rootdatasize);
+    uint64_t size = read_filedata(rootfile, rootdata);
+    uint64_t offset = 0;
+    while (offset < rootfile->size) {
+        struct entry* fentry = (struct entry*)(rootdata+offset);
+        if (cmpstr_limit((char*)fentry->name, oldname, fentry->namesize)) {
+            if (fentry->namesize >= newnamesize) {
+                fentry->namesize = newnamesize;
+                memset(fentry->name, 0,fentry->namesize);
+                memcpy(fentry->name, newname, newnamesize);
+                write_file(rootfile, root, rootdata, size, time);
+            } else {
+                write_file(rootfile, root, rootdata, size, time);
+                create_entry(fentry->file, root, (uint8_t*)newname, fentry->atr, newnamesize, time);
+                memset(fentry->name, 0, fentry->namesize);
+                fentry->atr = 0;
+            }
+            free(rootdata);
+            free(rootfile);
+            return;
+        }
+        offset += fentry->entry_size;
+    }
+    free(rootdata);
+    free(rootfile);
+}
+
+uint64_t alocate_file() {
+    uint64_t currentsector = UINT64_MAX;
+    uint16_t* buffer = kmalloc(512);
+    for (uint64_t i = 0; i < atufsinfo.files;i++) {
+        uint64_t sector = i >> 12;
+        uint32_t local = i & 4095;
+        uint32_t byte = local >> 3;
+        uint32_t localb = local & 7;
+        if (sector != currentsector) {
+            read_sector_part(atufsinfo.startbmpfile+sector, buffer, 1);
+            currentsector = sector;
+        }
+        if (!(buffer[byte] & (1 << localb))) {
+            buffer[byte] |= (1 << localb);
+            write_sector_part(atufsinfo.startbmpfile+sector, buffer, 1);
+            atufsinfo.alocated_files++;
+            write_sector_part(0, (uint16_t*)&atufsinfo, 1);
+            free(buffer);
+            return i;
+        }
+    }
+    free(buffer);
+    return 0;
+}
+void delete_file(uint64_t filen) {
+    uint64_t sector = filen >> 12;
+    uint32_t local = filen & 4095;
+    uint32_t byte = local >> 3;
+    uint32_t localb = local & 7;
+    uint16_t* buffer = kmalloc(512);
+    read_sector_part(atufsinfo.startbmpfile+sector, buffer, 1);
+    if (!( ((uint8_t*)buffer)[byte] & (1 << localb))) {free(buffer); return;}
+
+    ((uint8_t*)buffer)[byte] &= ~(1 << localb);
+    atufsinfo.alocated_files--;
+    write_sector_part(atufsinfo.startbmpfile+sector, buffer, 1);
+    write_sector_part(0, (uint16_t*)&atufsinfo, 1);
+
+    read_sector_part(atufsinfo.file0+filen, buffer, 1);
+    struct file* file = (struct file*)buffer;
+    if (file->size > 488) {
+        for (int i = 0; i < 61;i++) {
+            struct extent e = file->extents[i];
+            if (!(e.manyclusters)) {break;}
+            clear_clusters(e.startcluster, e.manyclusters);
+        }
+    }
+    memset(buffer, 0, 0x200);
+    write_sector_part(atufsinfo.file0+filen, buffer, 1);
+}
+
+uint64_t create_file(uint8_t* buffer, uint64_t buffer_size, nixt time, uint16_t userid, uint8_t attr) {
+    uint64_t filenum = alocate_file();
+    if (filenum == 0) {
+        return 1;
+    }
+    struct file file = {0};
+    file.size = 0;
+    file.user_id = userid;
+    file.creation = time;
+    file.last_access = time;
+    file.last_mod = time;
+    if (buffer_size > 488)
+        attr |= 0x80;
+    else
+        attr &= ~0x80;
+    file.attributes = attr;
+    file.future = 0;
+    write_file(&file, filenum, buffer, buffer_size, time);
+    return filenum;
+}

@@ -3,16 +3,6 @@
 #include <stddef.h>
 #include <stdint.h>
 
-typedef struct {
-    size_t eax;
-    size_t ebx;
-    size_t ecx;
-    size_t edx;
-    void* esi;
-    void* edi;
-} syscallreturn;
-
-void syscall_init();
-syscallreturn atuos_syscall(size_t eax, size_t ebx, size_t ecx, size_t edx, void* esi, void* edi);
-void atuos_syscall_noret(size_t eax, size_t ebx, size_t ecx, size_t edx, void* esi, void* edi) __attribute__((noreturn));
+uintptr_t atuos_syscall(size_t rdi, size_t rsi, size_t rdx, size_t r10, size_t r8, size_t r9, size_t funcnum);
+void atuos_syscall_noret(size_t rdi, size_t rsi, size_t rdx, size_t r10, size_t r8, size_t r9, size_t funcnum) __attribute__((__noreturn__));
 #endif

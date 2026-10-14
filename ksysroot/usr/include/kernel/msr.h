@@ -9,8 +9,11 @@
 #define IA32_APIC_BASE_MSR_ENABLE 0x800
 
 
-#define IA32_GS_BASE 0xC0000101
-#define IA32_KERNEL_GS_BASE 0xC0000102
+#define GS_BASE 0xC0000101
+#define KERNEL_GS_BASE 0xC0000102
+
+#define LSTAR 0xC0000082
+#define SFMASK 0xC0000084
 
 static inline uint64_t rdmsr(uint32_t msr)
 {

@@ -9,18 +9,21 @@ CPUID_EDX_EXT_FEAT_LM equ 1 << 29
 
 EFER_MSR equ 0xC0000080
 EFER_LM_ENABLE equ 1 << 8
+EFER_SYSCALL_ENABLE equ 1
 CR4_PAE equ 1 << 5
 
 _init:
+    cli
     cld
     mov esp, kinit_stacktop ; no stack, no os
     mov edi, esi ; bootloader things
+
+    call has_longmode
 
     mov eax, cr4
     or eax, CR4_PAE
     mov cr4, eax
 
-    call has_longmode
     call configurepg
     call finish_cmpmode
 
@@ -162,10 +165,13 @@ section .text
 extern after_longmode
 extern after_paging
 extern stack_top
+extern kmain
 
 global set_gdt
 global set_idt
 global set_tss
+global enable_fsgsbase
+global enable_syscall
 %define offsetk (0xFFFFFFFF80000000 - 0x200000)
 longmode_done:
     mov rax, offsetk
@@ -176,19 +182,18 @@ longmode_done:
     mov rsp, [stack_top]
 
     call after_paging
-    .a:
-        hlt
-        jmp .a
+
+    jmp kmain
 
 set_gdt:
     lgdt [rdi] ; OMG gdt loaded lol
 
-    push 0x08               
+    push 0x08
     
     mov rax, .end
-    push rax                
+    push rax
     
-    retfq  
+    retfq
 .end:
     mov ax, 0x10
     mov ds, ax
@@ -204,3 +209,16 @@ set_idt:
     lidt [rdi] ; OMG idt loaded lol
     sti ; olá interrupções!!!!! (sem bios.........)
     ret
+
+enable_fsgsbase:
+    mov rax, cr4
+    or rax, 1 << 16
+    mov cr4, rax
+ret
+
+enable_syscall:
+    mov ecx, EFER_MSR
+    rdmsr
+    or eax, EFER_SYSCALL_ENABLE
+    wrmsr
+ret
