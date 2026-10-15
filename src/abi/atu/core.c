@@ -1,16 +1,15 @@
 #include <atuos/core.h>
 #include <atuos/syscall.h>
+#include <stdint.h>
 void *malloc(size_t bytes) {
-    void *pointer;
-    asm volatile ("int $0xA7" : "=D"(pointer) : "a"(4), "b"(bytes) : "memory", "cc"); // pointer happy lol
-    return pointer;
+    return (void*)atuos_syscall(bytes, 0,0,0,0,0, 4);
 }
 void print_wpos(const char* str, int pos) {
-    //atuos_syscall(1, pos, 0, 0, (void*)str, 0);
+    atuos_syscall((uintptr_t)str, (uintptr_t)pos, 0,0,0,0, 1);
 }
 void free(void* ptr) {
-    asm volatile ("int $0xA7" :: "D"(ptr), "a"(5));
+    atuos_syscall((uintptr_t)ptr, 0, 0, 0, 0, 0, 5);
 }
 void wait_irq(uint8_t irq) {
-    asm volatile ("int $0xA7" :: "a"(3), "b"(irq) : "memory", "cc");
+    atuos_syscall((uintptr_t)irq, 0,0,0,0,0, 3);
 }

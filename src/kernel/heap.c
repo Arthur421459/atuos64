@@ -109,12 +109,13 @@ void *lamalloc(size_t bytes, uint64_t tflags, uint64_t dflags) {
 }
 void free(void* ptr) {
     uint8_t* cptr = ptr;
-    uint64_t pgnum = (uint64_t)cptr >> 12;
     struct malloc_header* header = (struct malloc_header*)(cptr-sizeof(struct malloc_header));
+    uint64_t pgnumphys = header->phys_page;
+    uint64_t pgnumvirt = header->virt_page;
     uintptr_t totalpages = header->total_pages;
     memset(header, 0, header->total_bytes);
-    mark_free(pgnum, totalpages);
-    unmap_page(get_cr3_usableaddr(), pgnum, totalpages);
+    mark_free(pgnumphys, totalpages);
+    unmap_page(get_cr3_usableaddr(), pgnumvirt, totalpages);
 }
 void *kmalloc(size_t bytes) {
     return malloc(bytes, page_present | page_writable, page_present | page_writable);

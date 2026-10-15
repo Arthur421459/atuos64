@@ -7,8 +7,8 @@ char b[] = "-";
 char c[] = "|";
 
 void main() {
-    atuos_syscall((uintptr_t)"Hello world!", 0, 0, 0, 0, 0, 1);
-    atuos_syscall((uintptr_t)"From a syscall :D", 80, 0, 0, 0, 0, 1);
+    print_wpos("Hello world!", 0);
+    print_wpos("From a syscall :D", 80);
     while(1);
     print_wpos(a, 0);
     bool a = false;

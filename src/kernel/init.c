@@ -173,6 +173,7 @@ void after_paging() {
 
     init_gs();
     remap_oldpic(0x20, 0x28);
+    set_pit_freq(osfreq);
     config_idt();
     init_syscall();
 }

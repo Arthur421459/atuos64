@@ -10,6 +10,34 @@
 
 #define initialpic_freq 1193182
 
+struct irq_stack {
+    uintptr_t r15;
+    uintptr_t r14;
+    uintptr_t r13;
+    uintptr_t r12;
+    uintptr_t r11;
+    uintptr_t r10;
+    uintptr_t r9;
+    uintptr_t r8;
+
+    void* rdi;
+    void* rsi;
+
+    uintptr_t rdx;
+    uintptr_t rcx;
+    uintptr_t rbx;
+    uintptr_t rax;
+
+    uintptr_t num;
+
+    void* rip;
+    uint16_t cs;
+
+    uintptr_t rflags;
+    void* rsp;
+    uint16_t ss;
+} __attribute__((aligned));
+
 #define osfreq 250
 #define tickinms (1000 / osfreq)
 

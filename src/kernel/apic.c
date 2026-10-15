@@ -8,7 +8,12 @@
 
 uintptr_t basepage_apic_phys;
 volatile uint32_t* lapic;
-
+void irq_handler(struct irq_stack* stack) {
+    if (stack->num > 8) {
+        outb(SlavePIC_code, 0x20);
+    }
+    outb(MasterPIC_code, 0x20);
+}
 void remap_oldpic(uint8_t master_ofs, uint8_t slave_ofs) {
     // Master = IRQ0 - IRQ7
     // Slave = IRQ8 - IRQ15
