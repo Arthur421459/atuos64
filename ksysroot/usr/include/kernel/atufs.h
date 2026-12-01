@@ -2,7 +2,7 @@
 #define ATUFS_H
 #include <stdint.h>
 #include <stdbool.h>
-typedef uint64_t nixt;
+#include <drivers/cmos.h>
 struct atufs_info {
     uint16_t jmpormagic;
     uint16_t magic;
@@ -45,8 +45,9 @@ struct file {
 struct entry {
     uint64_t file;
     uint16_t entry_size;
-    uint8_t atr;
+    uint16_t atr;
     uint16_t namesize;
+    uint16_t padding;
     uint8_t name[];
 } __attribute__((packed));
 extern struct atufs_info atufsinfo;
@@ -57,7 +58,7 @@ uintptr_t find_file(const char* name, uint8_t* buffer, uint64_t buffer_size, str
 void init_atufs();
 void write_file(struct file* f, uint64_t filenum, uint8_t *buffer, uint64_t buffer_size, nixt time);
 uint64_t create_file(uint8_t* buffer, uint64_t buffer_size, nixt time, uint16_t userid, uint8_t attr);
-void create_entry(uint64_t file, uint64_t root, uint8_t* name, uint8_t type, uint16_t name_size, nixt time);
+void create_entry(uint64_t file, uint64_t root, uint8_t* name, uint16_t type, uint16_t name_size, nixt time);
 void delete_file(uint64_t filen);
 void rename_entry(uint64_t root, const char* oldname, const char* newname, uint16_t newnamesize, nixt time);
 #endif

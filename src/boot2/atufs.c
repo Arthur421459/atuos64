@@ -1,6 +1,7 @@
 #include "kernel/atufs.h"
 #include "drivers/ata.h"
 #include "lib/string.h"
+#include <stdint.h>
 struct atufs_info atufsinfo;
 uint16_t blockinsec = 1;
 
@@ -32,8 +33,8 @@ uintptr_t find_file(const char* name, uint8_t* buffer, uint64_t buffer_size, str
     uint64_t offset = 0;
     while (offset < buffer_size) {
         struct entry* fentry = (struct entry*)(buffer+offset);
-        if (fentry->entry_size == 0) break;
-        if (cmpstr_limit((char*)fentry->name, name, fentry->namesize)) {
+
+        if (fentry->namesize != 0 && cmpstr_limit((char*)fentry->name, name, fentry->namesize)) {
             read_sector_part(atufsinfo.file0+(fentry->file), (uint16_t*)f, 1);
             return fentry->file;
         }

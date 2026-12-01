@@ -17,7 +17,7 @@ bool is_compatible(uint8_t* buffer) {
     if (elfh->endian != 1) {return false;} // check endian (correct is little endian)
     if (elfh->elfh_ver != 1) {return false;} // check header ver
     if (elfh->elf_ver != 1) {return false;} // check elf ver
-    if (elfh->arch != 0x3E) {return false;} // check arch (correct is x86_64)
+    if (elfh->arch != 0x3E && elfh->arch != 0x03) {return false;} // check arch (correct is x86_64 or x86)
     return true;
 }
 tuple load_entry(uint8_t* elfbuffer, uint8_t* buffer, uint32_t entrynum) {
@@ -28,7 +28,7 @@ tuple load_entry(uint8_t* elfbuffer, uint8_t* buffer, uint32_t entrynum) {
     struct ph_entry entry = ph_entries[entrynum];
     if (entry.seg_type != 1) return tup;
     memcpy(buffer, elfbuffer+entry.p_offset, entry.p_filesz);
-    memset((void*)(entry.p_vaddr+entry.p_filesz), 0, entry.p_memsz - entry.p_filesz);
+    memset((void*)((uintptr_t)(entry.p_vaddr+entry.p_filesz)), 0, (uintptr_t)(entry.p_memsz - entry.p_filesz));
     tup.a = entry.p_memsz;
     tup.b = entry.p_vaddr;
     return tup;

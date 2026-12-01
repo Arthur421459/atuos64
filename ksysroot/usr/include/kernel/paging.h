@@ -35,7 +35,7 @@ extern uint64_t directmap[131072];
 
 #define pgmask 0x000FFFFFFFFFF000
 #define pgmask1 0xFFFFFFFFFFFFF000
-#define directmap_start 0xFFFF800000000000
+#define directmap_start 0xFFFF800000000000ULL
 void *phys_to_virt(void* addr);
 
 uintptr_t get_pag();

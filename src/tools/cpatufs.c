@@ -47,8 +47,9 @@ struct file {
 struct entry {
     uint64_t file;
     uint16_t entry_size;
-    uint8_t atr;
+    uint16_t atr;
     uint16_t namesize;
+    uint16_t padding;
     uint8_t name[];
 } __attribute__((packed));
 uint8_t blockinsec = 1;
@@ -117,7 +118,7 @@ uintptr_t find_file(const char* name, uint8_t* buffer, uint64_t buffer_size, str
     while (offset < buffer_size) {
         struct entry* fentry = (struct entry*)(buffer+offset);
         if (fentry->entry_size == 0) break;
-        if (cmpstr_limit((char*)fentry->name, name, fentry->namesize)) {
+        if (fentry->namesize != 0 && cmpstr_limit((char*)fentry->name, name, fentry->namesize)) {
             read_sector_part(atufsinfo.file0+(fentry->file), (uint16_t*)f, 1);
             return fentry->file;
         }
@@ -263,10 +264,10 @@ void write_file(struct file* f, uint64_t filenum, uint8_t *buffer, uint64_t buff
     write_sector_part(atufsinfo.file0+filenum, (uint16_t*)&copy, 1);
 }
 
-void create_entry(uint64_t file, uint64_t root, uint8_t* name, uint8_t type, uint16_t name_size, nixt time) {
+void create_entry(uint64_t file, uint64_t root, uint8_t* name, uint16_t type, uint16_t name_size, nixt time) {
     struct file* rootfile = malloc(sizeof(struct file));
     read_sector_part(atufsinfo.file0+root, (uint16_t*)rootfile, 1);
-    uint64_t rootdatasize = ((rootfile->size+8+name_size+511) >> 9) << 9;
+    uint64_t rootdatasize = ((rootfile->size+name_size+511+16) >> 9) << 9;
     uint8_t* rootdata = malloc(rootdatasize);
     memset(rootdata, 0, rootdatasize);
     uint64_t size = read_filedata(rootfile, rootdata);
@@ -283,20 +284,20 @@ void create_entry(uint64_t file, uint64_t root, uint8_t* name, uint8_t type, uin
                 free(rootfile);
                 return;
             }
-            if (fentry->entry_size < name_size+8 && fentry->entry_size != 0) {
+            if (fentry->entry_size < name_size+16 && fentry->entry_size != 0) {
                 offset += fentry->entry_size;
                 continue;
             }
             if (fentry->entry_size == 0) {
                 fentry->entry_size = ((name_size+7) >> 3) << 3;
-                fentry->entry_size += 8;
+                fentry->entry_size += 16;
                 finalsize += fentry->entry_size;
             }
             fentry->namesize = name_size;
             fentry->atr = type;
             fentry->file = file;
             memcpy(fentry->name, name, name_size);
-            write_file(rootfile, root, rootdata, finalsize+1, time);
+            write_file(rootfile, root, rootdata, finalsize, time);
             break;
         }
         offset += fentry->entry_size;

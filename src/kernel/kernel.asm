@@ -82,7 +82,6 @@ start_program:
     push rax
 
     push rdx ; EIP
-
     iretq
 
 
@@ -403,7 +402,7 @@ irq16:
 
 
 irq_common:
-    test byte [rsp + 24], 3
+    test byte [rsp + 16], 3
     jz .a
     swapgs
     .a:
@@ -442,7 +441,7 @@ irq_common:
 
     add rsp, 8
 
-    test byte [rsp + 24], 3
+    test byte [rsp + 16], 3
     jz .b
     swapgs
     .b:

@@ -47,11 +47,11 @@ struct f {
 struct entry {
     uint64_t file;
     uint16_t entry_size;
-    uint8_t atr;
+    uint16_t atr;
     uint16_t namesize;
+    uint16_t padding;
     uint8_t name[];
 } __attribute__((packed));
-
 
 uint64_t hdsize;
 uint64_t boot2size;

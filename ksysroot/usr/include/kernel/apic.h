@@ -2,6 +2,7 @@
 #define APIC_H
 #include <stdint.h>
 #include <stdbool.h>
+#include <drivers/cmos.h>
 
 #define MasterPIC_code 0x20
 #define SlavePIC_code 0xA0
@@ -9,6 +10,12 @@
 #define SlavePIC_data 0xA1
 
 #define initialpic_freq 1193182
+
+extern volatile uint32_t* lapic;
+extern volatile uint32_t sectick;
+extern volatile uintptr_t tick;
+extern volatile uint32_t systime;
+extern volatile nixt worldtime;
 
 struct irq_stack {
     uintptr_t r15;
@@ -43,7 +50,10 @@ struct irq_stack {
 
 void remap_oldpic(uint8_t master_ofs, uint8_t slave_ofs);
 void disable_oldpic();
+
 void set_pit_freq(uint32_t freq);
+void init_time();
+
 bool has_apic();
 void set_apic();
 uint8_t get_apicid();

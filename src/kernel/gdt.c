@@ -1,5 +1,8 @@
+#include "kernel/heap.h"
+#include "kernel/paging.h"
 #include <kernel/gdt.h>
 #include <lib/string.h>
+#include <stdint.h>
 extern uintptr_t stack_top;
 struct gdt_entry gdt[8] __attribute__((aligned(16)));
 struct gdt_ptr gp __attribute__((aligned(16)));

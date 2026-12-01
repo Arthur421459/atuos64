@@ -99,7 +99,7 @@ struct int_stack {
 
 extern struct idt_entry idt[256];
 extern struct idt_ptr itr;
-void set_interrupt_idt(int i, uintptr_t offset, uint8_t attributes, uint16_t selector) ;
+void set_interrupt_idt(int i, uintptr_t offset, uint8_t attributes, uint16_t selector, uint8_t istoffset);
 void config_idt();
 
 #endif

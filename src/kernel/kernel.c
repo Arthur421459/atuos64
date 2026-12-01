@@ -52,11 +52,19 @@ void kernel_main() {
     uint8_t* buffer = kmalloc(filebuffer->size);
     read_filedata(filebuffer, buffer);
 
-    find_file("test", buffer, filebuffer->size, filebuffer);
-    buffer = kmalloc(filebuffer->size);
 
+    find_file("test", buffer, filebuffer->size, filebuffer);
+
+    free(buffer);
+
+    buffer = kmalloc(filebuffer->size);
     read_filedata(filebuffer, buffer);
+    
     struct load_progresult prog = load_program(buffer);
+
+    free(buffer);
+    free(filebuffer);
+
     start_program(prog.cr3, prog.rsp, prog.rip);
     //print("Hello World!", 0x07);
 }

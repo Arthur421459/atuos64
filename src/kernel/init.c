@@ -162,6 +162,7 @@ void print(const char* str, uint8_t color) {
 #include <kernel/idt.h>
 #include <kernel/apic.h>
 #include <drivers/ata.h>
+
 void after_paging() {
     config_gdt();
     uint8_t* ptr1 = phys_to_virt(binfo.partaddr);
@@ -172,8 +173,11 @@ void after_paging() {
     init_heap((struct smap*)ptr1, binfo.total_smaps);
 
     init_gs();
+
     remap_oldpic(0x20, 0x28);
     set_pit_freq(osfreq);
     config_idt();
+    init_time();
+
     init_syscall();
 }

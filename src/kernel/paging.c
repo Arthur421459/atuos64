@@ -3,8 +3,8 @@
 #include <stdint.h>
 #include <lib/string.h>
 void *phys_to_virt(void* addr) {
-    uint8_t* adr = addr+directmap_start;
-    return (void*)adr;
+    uintptr_t virtual_addr = (uintptr_t)addr + (uintptr_t)directmap_start;
+    return (void*)virtual_addr;
 }
 
 uint64_t get_cr3() {
