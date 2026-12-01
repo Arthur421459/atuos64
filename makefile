@@ -202,6 +202,7 @@ SYSTEM_CFLAGS = \
 	-mcmodel=kernel \
 	-O0 \
 	-Wall \
+	-mno-red-zone \
 	-Wextra \
 	-mno-sse \
 	-mno-sse2 \

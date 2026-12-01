@@ -52,7 +52,6 @@ void kernel_main() {
     uint8_t* buffer = kmalloc(filebuffer->size);
     read_filedata(filebuffer, buffer);
 
-
     find_file("test", buffer, filebuffer->size, filebuffer);
 
     free(buffer);

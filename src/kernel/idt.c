@@ -19,7 +19,7 @@ void set_interrupt_idt(int i, uintptr_t offset, uint8_t attributes, uint16_t sel
 char *idtmensagens[] = {"Voce ja estudou matematica na escola?", "Verifique se voce quebrou o sistema", "/kill cpu",
 "Verifique se voce quebrou o sistema parte 2", "Temos apenas 64 bits... E VOCE QUER MAIS", "Num deixo nao", "Que computador ruim e esse?",
 "Eu odeio numeros fracionarios", 0, 0, "Meus parabens! voce fez uma tss invalida! :DDDD",
-"Wow! um segmento invalido!", "Wow! um segmento invalido na pilha!", "Voce nao tem poder aqui", "Nunca confie em ponteiros...", 0,
+"Wow! um segmento invalido!", "Wow! um segmento invalido          na pilha!", "Voce nao tem poder aqui", "Nunca confie em ponteiros...", 0,
 "Voce ja estudou fracao na escola?", "Aprenda a contar com um computador", "O cara se superou", "Voce ja estudou fracao na escola?",
 "tome cuidado com maquinas virtuais...", "ret ou iret fracassado com sucesso!"};
 
@@ -170,9 +170,9 @@ void config_idt() {
             case 46:
                 set_interrupt_idt(i, (uintptr_t)&irq16, 0b10001110, 0x08, 0);
                 break;
-            // case 0xA7:
-            //     set_interrupt_idt(i, (uintptr_t)&syscallint, 0b11101111, 0x08, 0);
-            //     break;
+            case 0xA7:
+                set_interrupt_idt(i, (uintptr_t)&syscallint, 0b11101111, 0x08, 0);
+                break;
             default:
                 if (i >= 0x20 && i < 0x28) {
                     set_interrupt_idt(i, (uintptr_t)&irqmaslabel, 0b10001110, 0x08, 0);

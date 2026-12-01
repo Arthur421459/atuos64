@@ -9,14 +9,13 @@ char c[] = "|";
 void main() {
     print_wpos("Hello world!", 0);
     print_wpos("From a syscall :D", 80);
-    while(1);
-    print_wpos(a, 0);
+    print_wpos(a, 240);
     bool a = false;
     while (true) {
         if (a) {
-            print_wpos(b, 80);
+            print_wpos(b, 320);
         } else {
-            print_wpos(c, 80);
+            print_wpos(c, 320);
         }
         a = !a;
         msleep(500);

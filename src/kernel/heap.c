@@ -5,8 +5,6 @@
 #include <kernel/paging.h>
 #include <stdint.h>
 
-
-
 extern char ldheap_start[];
 extern uint8_t* heap_start;
 extern uint64_t heap_size;
@@ -44,7 +42,6 @@ tuple we_ppalloc(uint64_t pages) {
 
 
 void init_heap(struct smap* smaps, int total_smaps) {
-
     memset(heap_start, 0xFF, heap_size);
     for (int i = 0; i < total_smaps;i++) {
         if (smaps[i].type == 1) {
