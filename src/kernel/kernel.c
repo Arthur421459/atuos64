@@ -17,6 +17,16 @@ void set_cursor_pos(uint16_t pos) {
     outb(0x3d4, 0x0e);
     outb(0x3d5, (uint8_t) ((pos >> 8) & 0xFF));
 }
+void clear() {
+    for (int i = 0; i < 4000; i++) {
+        if (i & 1) {
+            tvideo[i] = 0x07;
+        } else {
+            tvideo[i] = 0;
+        }
+    }
+}
+
 int set_cursor_pos_xy(int x, int y) {
     int abspos = y * 80 + x;
     set_cursor_pos(abspos);

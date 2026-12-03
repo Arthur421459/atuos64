@@ -273,6 +273,8 @@ sys_call:
     mov [gs:16], rsp ; save user stack
     mov rsp, [gs:24] ; Finally stack! :D
     
+    sti
+
     push rcx
     push r11
 
@@ -311,6 +313,8 @@ sys_call:
 
     pop r11
     pop rcx
+
+    cli
 
     mov rsp, [gs:16] ; get user stack
     swapgs

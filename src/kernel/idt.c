@@ -1,6 +1,7 @@
 #include <kernel/idt.h>
 #include <lib/string.h>
 #include <kernel/gdt.h>
+#include <kernel/kernel.h>
 #include <stdint.h>
 struct idt_entry idt[256];
 struct idt_ptr itr;
@@ -31,6 +32,7 @@ char numstr[3];
 char hexstr[19];
 extern uintptr_t stack_top;
 void int_handler(struct int_stack* stack) {
+    clear();
     print_wpos("Kernel Panic!", 0x07, 0);
     print_wpos("Int num", 0x07, 80);
     print_wpos("Err code", 0x07, 160);

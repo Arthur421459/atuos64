@@ -51,6 +51,9 @@ struct irq_stack {
 void remap_oldpic(uint8_t master_ofs, uint8_t slave_ofs);
 void disable_oldpic();
 
+void sleep(uint64_t sec);
+void msleep(uint64_t msec);
+
 void set_pit_freq(uint32_t freq);
 void init_time();
 
