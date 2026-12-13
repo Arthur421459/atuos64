@@ -253,9 +253,6 @@ APP_CFLAGS = \
 	-O0 \
 	-Wall \
 	-Wextra \
-	-mno-sse \
-	-mno-sse2 \
-	-mno-mmx \
 	--sysroot=$(SYSROOT) \
 	-I$(SYSROOT_INC) \
 	-fno-stack-protector \

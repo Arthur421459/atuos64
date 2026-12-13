@@ -52,7 +52,7 @@ void print_wpos(const char* str, int color, int pos) {
 void print_wposxy(const char* str, int color, int x, int y) {
     print_wpos(str, color, (80*y)+x);
 }
-extern void start_program(uintptr_t cr3, uintptr_t rsp, uintptr_t rip) __attribute__((noreturn));
+extern void start_program(uintptr_t cr3, uintptr_t rsp, uintptr_t rip, uintptr_t krsp);
 void kernel_main() {
     tvideo = (volatile char*)0xFFFF8000000B8000;
 
@@ -62,7 +62,7 @@ void kernel_main() {
     uint8_t* buffer = kmalloc(filebuffer->size);
     read_filedata(filebuffer, buffer);
 
-    find_file("test", buffer, filebuffer->size, filebuffer);
+    find_file("badapple", buffer, filebuffer->size, filebuffer);
 
     free(buffer);
 
@@ -74,6 +74,7 @@ void kernel_main() {
     free(buffer);
     free(filebuffer);
 
-    start_program(prog.cr3, prog.rsp, prog.rip);
+    set_kernel_stack(prog.krsp);
+    start_program(prog.cr3, prog.rsp, prog.rip, prog.krsp);
     //print("Hello World!", 0x07);
 }

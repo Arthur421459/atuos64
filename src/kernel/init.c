@@ -163,6 +163,9 @@ void print(const char* str, uint8_t color) {
 #include <kernel/apic.h>
 #include <drivers/ata.h>
 
+struct vbe_mode_info_structure vbe_info;
+uint32_t* framebuffer;
+
 void after_paging() {
     config_gdt();
     uint8_t* ptr1 = phys_to_virt(binfo.partaddr);
@@ -172,8 +175,10 @@ void after_paging() {
     ptr1 = phys_to_virt(binfo.smaps);
     init_heap((struct smap*)ptr1, binfo.total_smaps);
 
-    init_gs();
+    memcpy(&vbe_info, phys_to_virt(binfo.vbe_info), sizeof(struct vbe_mode_info_structure));
+    framebuffer = phys_to_virt((void*)(uint64_t)vbe_info.framebuffer);
 
+    init_gs();
     remap_oldpic(0x20, 0x28);
     set_pit_freq(osfreq);
     config_idt();

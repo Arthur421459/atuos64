@@ -14,5 +14,5 @@ struct malloc_header {
 void wait_irq(uint8_t irq);
 void *malloc(size_t bytes);
 void free(void* ptr);
-void print_wpos(const char* str, int pos);
+void print_text(const char* str, int pos);
 #endif

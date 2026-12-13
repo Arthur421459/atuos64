@@ -8,6 +8,7 @@ struct cpu_info {
     uint64_t user_stack;
     uint64_t kernel_stack;
 } __attribute__((packed));
+extern struct cpu_info cpuinfo;
 
 void init_gs();
 void enable_fsgsbase();

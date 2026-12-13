@@ -4,5 +4,7 @@ global _start
 extern main
 _start:
     call main
-    .lp:
-        jmp .lp
+
+    mov rdi, rax
+    mov rax, 0
+    syscall

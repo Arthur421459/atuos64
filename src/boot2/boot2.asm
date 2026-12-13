@@ -13,13 +13,18 @@ _start:
     mov es, ax
     mov [partaddr], esi ; salvar o ponteiro
     mov [drive], dl ; salvar o drive
-    ; mov ax, 0x4f02
-    ; mov bx, 324
-    ; int 10h
+
     ; mov ax, 0x4f01
     ; mov cx, 324
     ; mov di, vbe_info
     ; int 10h
+    ; test word [vbe_info], 128
+    ; jz err
+
+    ; mov ax, 0x4f02
+    ; mov bx, 324 | 0x4000
+    ; int 10h
+
     call getram
     cli ; adeus interrupções.....
     in al, 0x92
@@ -59,6 +64,9 @@ getram:
         mov [total_smaps], si
         popa
         ret
+
+err:
+    int 18h
 gdt:
     dq 0 ; null entry
 .code_seg:

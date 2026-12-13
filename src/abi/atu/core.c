@@ -4,7 +4,7 @@
 void *malloc(size_t bytes) {
     return (void*)atuos_syscall(bytes, 0,0,0,0,0, 4);
 }
-void print_wpos(const char* str, int pos) {
+void print_text(const char* str, int pos) {
     atuos_syscall((uintptr_t)str, (uintptr_t)pos, 0,0,0,0, 1);
 }
 void free(void* ptr) {

@@ -30,6 +30,6 @@ struct entry {
 } __attribute__((packed));
 
 uint64_t read_filedata(struct file* file1, uint8_t* buffer);
-uint64_t find_file(const char* name, uint32_t root, struct file* f);
+uint64_t find_file(const char* name, uint64_t root, struct file* f);
 
 #endif

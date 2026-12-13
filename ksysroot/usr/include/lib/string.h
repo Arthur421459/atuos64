@@ -66,6 +66,14 @@ static inline void num_to_str(uintptr_t num, char* str) {
         str[end] = temp;
     }
 }
+
+static inline void snum_to_str(intptr_t num, char* str) {
+    if (num < 0) {
+        *str++ = '-';
+        num = -num;
+    }
+    num_to_str(num, str);
+}
 static inline void hex_to_str(uintptr_t hex, char* str) {
     memset(str, '0', 17);
     str[1] = 'x';

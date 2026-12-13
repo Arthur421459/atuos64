@@ -1,6 +1,5 @@
 #include <stddef.h>
 #include <stdint.h>
-#include <string.h>
 
 void *memset(void *dest, int value, size_t size) {
     char v = (char)value;
@@ -33,7 +32,9 @@ void *memmove(void *dest, const void *src, size_t size) {
     uintptr_t dp = (uintptr_t)dest;
     uintptr_t sp = (uintptr_t)src;
     if (dp < sp) {
-        memcpy(dest, src, size);
+        for (size_t i = 0; i < size;i++) {
+            d[i] = s[i];
+        }
     } else if (dp > sp) {
         for (size_t i = 0; i < size;i++) {
             d[size-1-i] = s[size - 1 - i];
@@ -105,28 +106,30 @@ int memcmp(const void *mem1, const void *mem2, size_t size) {
 }
 
 int strcmp(const char *str1, const char *str2) {
+    const uint8_t* s1 = str1;
+    const uint8_t* s2 = str2;
     size_t i = 0;
-    while (str1[i] != 0 && str2[i] != 0) {
-        if (str1[i] != str2[i]) {
-            return (str1[i] < str2[i]) ? -1 : 1;
+    while (s1[i] != 0 && s2[i] != 0) {
+        if (s1[i] != s2[i]) {
+            return (s1[i] < s2[i]) ? -1 : 1;
         }
         i++;
     }
-    if (str1[i] != str2[i]) {
-        return (str1[i] < str2[i]) ? -1 : 1;
+    if (s1[i] != s2[i]) {
+        return (s1[i] < s2[i]) ? -1 : 1;
     }
     return 0;
 }
 
 int strncmp(const char *str1, const char *str2, size_t max) {
     size_t i = 0;
-    while (str1[i] != 0 && str2[i] != 0 && i < max) {
+    while (i < max && str1[i] != 0 && str2[i] != 0) {
         if (str1[i] != str2[i]) {
             return (str1[i] < str2[i]) ? -1 : 1;
         }
         i++;
     }
-    if (str1[i] != str2[i] && i < max) {
+    if (i < max && str1[i] != str2[i]) {
         return (str1[i] < str2[i]) ? -1 : 1;
     }
     return 0;
@@ -227,11 +230,9 @@ char* strstr(const char* str, const char* substr) {
     return NULL;
 }
 
-char* strtokp = NULL;
-
 char* strtok(char* restrict str, const char* restrict listdel) {
-    char* ustr = str;
-    if (ustr == NULL) ustr = strtokp;
+    static char* strtokp = NULL;
+    char* ustr = (str != NULL) ? str : strtokp;
     if (ustr == NULL) return NULL;
     ustr += strspn(ustr, listdel);
     if (*ustr == '\0') {

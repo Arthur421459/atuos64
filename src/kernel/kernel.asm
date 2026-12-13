@@ -67,8 +67,24 @@ kmain:
         jmp .a
 
 
+
+
+enable_sse:
+    mov rax, cr0
+    and ax, 0xfffb
+    or ax, 2
+    mov cr0, rax
+
+    mov rax, cr4
+    or rax, 3 << 9
+    mov cr4, rax
+ret
+
 start_program:
     mov cr3, rdi
+    mov rsp, rcx
+
+    call enable_sse
 
     mov rax, 0x23 ; ss
     push rax
@@ -272,7 +288,6 @@ sys_call:
     swapgs
     mov [gs:16], rsp ; save user stack
     mov rsp, [gs:24] ; Finally stack! :D
-    
     sti
 
     push rcx
@@ -290,6 +305,7 @@ sys_call:
     push r13
     push r14
     push r15
+
     mov rcx, r10
 
     push rax
