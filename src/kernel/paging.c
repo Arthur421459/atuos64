@@ -105,6 +105,61 @@ void unmap_1page(uint64_t* pml4addr, uint64_t page) {
 
     invlpg((void*)(page << 12));
 }
+
+void del1page(uint64_t* pml4addr, uint64_t page) { 
+    uintptr_t pml4offset = (page >> 27) & 0x1FF;
+    uintptr_t pml3offset = (page >> 18) & 0x1FF;
+    uintptr_t pml2offset = (page >> 9) & 0x1FF;
+    uintptr_t pml1offset = page & 0x1FF;
+
+    if (!(pml4addr[pml4offset] & 1)) return;
+
+    uint64_t* pml3addr = (uint64_t*)(pml4addr[pml4offset] & pgmask);
+    pml3addr = phys_to_virt(pml3addr);
+
+    if (!(pml3addr[pml3offset] & 1)) return;
+
+    uint64_t* pml2addr = (uint64_t*)(pml3addr[pml3offset] & pgmask);
+    pml2addr = phys_to_virt(pml2addr);
+
+    if (!(pml2addr[pml2offset] & 1)) return;
+
+    uint64_t* pml1addr = (uint64_t*)(pml2addr[pml2offset] & pgmask);
+    pml1addr = phys_to_virt(pml1addr);
+    mark_free(pml1addr[pml1offset] >> 12, 1);
+}
+
+void unmap_n_del1page(uint64_t* pml4addr, uint64_t page) {
+    uintptr_t pml4offset = (page >> 27) & 0x1FF;
+    uintptr_t pml3offset = (page >> 18) & 0x1FF;
+    uintptr_t pml2offset = (page >> 9) & 0x1FF;
+    uintptr_t pml1offset = page & 0x1FF;
+
+    if (!(pml4addr[pml4offset] & 1)) return;
+
+    uint64_t* pml3addr = (uint64_t*)(pml4addr[pml4offset] & pgmask);
+    pml3addr = phys_to_virt(pml3addr);
+
+    if (!(pml3addr[pml3offset] & 1)) return;
+
+    uint64_t* pml2addr = (uint64_t*)(pml3addr[pml3offset] & pgmask);
+    pml2addr = phys_to_virt(pml2addr);
+
+    if (!(pml2addr[pml2offset] & 1)) return;
+
+    uint64_t* pml1addr = (uint64_t*)(pml2addr[pml2offset] & pgmask);
+    pml1addr = phys_to_virt(pml1addr);
+
+    mark_free(pml1addr[pml1offset] >> 12, 1);
+    pml1addr[pml1offset] = 0;
+
+    verify_notfull(pml4addr+pml4offset, full_pagedir);
+    verify_notfull(pml3addr+pml3offset, full_pagedir);
+    verify_notfull(pml2addr+pml2offset, page_present);
+
+    invlpg((void*)(page << 12));
+}
+
 void map_page(uint64_t *pml4addr, uint64_t physpage, uint64_t virtpage, uint64_t pages, uint64_t tflags, uint64_t dflags) {
     for (uint64_t i = 0; i < pages;i++) {
         map_1page(pml4addr, physpage+i, virtpage+i, tflags, dflags);
@@ -115,6 +170,17 @@ void unmap_page(uint64_t *pml4addr, uint64_t first, uint64_t pages) {
         unmap_1page(pml4addr, first+i);
     }
 }
+void delpage(uint64_t *pml4addr, uint64_t first, uint64_t pages) {
+    for (uint64_t i = 0; i < pages;i++) {
+        del1page(pml4addr, first+i);
+    }
+}
+void unmap_n_delpage(uint64_t *pml4addr, uint64_t first, uint64_t pages) {
+    for (uint64_t i = 0; i < pages;i++) {
+        unmap_n_del1page(pml4addr, first+i);
+    }
+}
+
 uintptr_t vpalloc(uint64_t pages) {
     if (pages == 0) return 0;
     uintptr_t* pml4 = get_cr3_usableaddr();

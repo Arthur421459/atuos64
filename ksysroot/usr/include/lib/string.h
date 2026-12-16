@@ -67,7 +67,7 @@ static inline void num_to_str(uintptr_t num, char* str) {
     }
 }
 
-static inline void snum_to_str(intptr_t num, char* str) {
+static inline void snum_to_str(long num, char* str) {
     if (num < 0) {
         *str++ = '-';
         num = -num;

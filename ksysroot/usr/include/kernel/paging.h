@@ -46,6 +46,12 @@ void map_1page(uint64_t* pml4addr, uint64_t physpage, uint64_t virtpage, uint64_
 void unmap_page(uint64_t* pml4addr, uint64_t first, uint64_t pages);
 void unmap_1page(uint64_t* pml4addr, uint64_t page);
 
+void delpage(uint64_t* pml4addr, uint64_t first, uint64_t pages);
+void del1page(uint64_t* pml4addr, uint64_t page);
+
+void unmap_n_delpage(uint64_t* pml4addr, uint64_t first, uint64_t pages);
+void unmap_n_del1page(uint64_t* pml4addr, uint64_t page);
+
 void* get_cr3_usableaddr();
 
 uintptr_t vpalloc(uint64_t pages);

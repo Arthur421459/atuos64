@@ -5,9 +5,13 @@
 
 
 // Start of pi area
-#define PI 3.1415926535897932384 // absolute π
+#define PI_2 1.57079632679489661923 // 0.5π = π/2
+#define PI 3.14159265358979323846 // absolute π
+#define PI_3_2 4.7123889803846898576939 // 1.5π = 3π/2
+#define PI_2X 6.2831853071795864769252 // 2π
+
 #define M_PI 3.14159265358979323846  // POSIX π
-#define M_PI_2 1.57079632679489661923 // 0.5π
+#define M_PI_2 1.57079632679489661923 // 0.5π = π/2
 // End of pi area
 
 #define LN_2 0.6931471805599453
@@ -38,12 +42,14 @@
     memcpy(&bits, &_x, sizeof(_x)); \
     (int)(bits >> (sizeof(_x) * 8 - 1)); \
 })
-
+#define isnan(x) ({ (x) != (x); })
 
 // my constants
 
 
 // from standard c //
+double fma(double x, double y, double z);
+
 double fabs(double x);
 double trunc(double x);
 
@@ -69,10 +75,30 @@ double exp2(double x);
 
 double log(double x);
 double log10(double x);
+double log2(double x);
 double log1p(double x);
 
 double pow(double x, double y);
 double sqrt(double x);
+double cbrt(double x);
+double hypot(double x, double y);
+
+double sin(double x);
+double cos(double x);
+double tan(double x);
+
+double asin(double x);
+double acos(double x);
+double atan(double x);
+double atan2(double y, double x);
+
+double sinh(double x);
+double cosh(double x);
+double tanh(double x);
+
+double asinh(double x);
+double acosh(double x);
+double atanh(double x);
 // my functions :)
 int get_fp_type(double x);
 #endif

@@ -320,7 +320,7 @@ $(BUILD_DIR)/abio/%.o: src/abio/%.c
 
 $(BUILD_DIR)/abi/stdc/%.o: src/abi/stdc/%.c
 	@mkdir -p $(dir $@)
-	$(CC) $(APP_CFLAGS) -c $< -o $@
+	$(CC) $(APP_CFLAGS) -march=x86-64 -c $< -o $@
 
 
 # ============================================================
